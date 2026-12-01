@@ -27,6 +27,8 @@
   summary::before { content: "▸"; color: var(--muted); }
   details[open] > summary::before { content: "▾"; }
   summary small { margin-left: auto; font-weight: 400; color: var(--muted); }
+  details.filters { border: 0; background: none; margin: 6px 0 0; }
+  details.filters > summary { padding: 4px 0; font-size: .8rem; font-weight: 600; color: var(--muted); }
   .body { padding: 2px 12px 10px; }
   label.row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: .9rem; cursor: pointer; }
   .sw { width: 14px; height: 14px; display: inline-block; flex: none; border: 1px solid rgba(0,0,0,.35); }
@@ -70,10 +72,12 @@
       <summary>State land <small id="n-state"></small></summary>
       <div class="body">
         <div id="ctl-state"></div>
+        <details class="filters"><summary>Filters</summary>
         <div class="sub">Land type</div>
         <select id="fPubtype"></select>
         <label class="row"><input type="checkbox" id="fHunting"> Hunting allowed</label>
         <label class="row"><input type="checkbox" id="fCampingState"> Camping allowed</label>
+        </details>
       </div>
     </details>
 
@@ -82,34 +86,40 @@
       <div class="body" id="ctl-federal"></div>
     </details>
 
-    <details open id="sec-camp">
+    <details id="sec-camp">
       <summary>Campgrounds <small id="n-camp"></small></summary>
       <div class="body">
         <div id="ctl-camp"></div>
+        <details class="filters"><summary>Filters</summary>
         <div class="sub">Campground type</div>
         <select id="fCampType"></select>
+        </details>
       </div>
     </details>
 
-    <details open id="sec-fish">
+    <details id="sec-fish">
       <summary>Fishing access <small id="n-fish"></small></summary>
       <div class="body">
         <div id="ctl-fish"></div>
+        <details class="filters"><summary>Filters</summary>
         <label class="row"><input type="checkbox" id="fBoat"> Boat facilities</label>
         <label class="row"><input type="checkbox" id="fCampingFish"> Camping allowed</label>
+        </details>
       </div>
     </details>
 
-    <details open id="sec-rec">
+    <details id="sec-rec">
       <summary>Recreation opportunities <small id="n-rec"></small></summary>
       <div class="body">
         <div id="ctl-rec"></div>
+        <details class="filters"><summary>Filters</summary>
         <div class="sub">State park activities</div>
         <div class="grid2" id="activityFilters"></div>
         <div class="sub">Facility type</div>
         <select id="fRecType"></select>
         <div class="sub">Forest Service activity</div>
         <select id="fFedRec"></select>
+        </details>
       </div>
     </details>
 

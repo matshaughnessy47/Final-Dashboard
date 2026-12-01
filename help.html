@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use the Montana Public Lands Recreation Finder</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; color: #222; background: #f6f7f4; line-height: 1.55; }
+  header { background: #2f4a3f; color: #fff; padding: 12px 18px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header a { margin-left: auto; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 5px 12px; font-size: .85rem; }
+  header a:hover { background: rgba(255,255,255,.15); }
+  main { max-width: 820px; margin: 0 auto; padding: 18px 20px 40px; }
+  h2 { color: #2f4a3f; border-bottom: 2px solid #dfe5dc; padding-bottom: 4px; margin-top: 30px; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  th, td { text-align: left; padding: 7px 10px; border: 1px solid #dfe5dc; vertical-align: top; font-size: .92rem; }
+  th { background: #eef2ec; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .sw.d { transform: rotate(45deg) scale(.85); }
+  .sw.c { border-radius: 50%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How to use the Montana Public Lands Recreation Finder</h1>
+  <a href="index.html">&larr; Back to the map</a>
+</header>
+<main>
+  <p>This dashboard brings Montana state and federal public land, campgrounds, fishing access sites and recreation opportunities together on one map, so you can see what is available near where you want to go.</p>
+
+  <h2>Using the dashboard</h2>
+  <ol>
+    <li><b>Turn layers on and off.</b> Each section in the left sidebar (State land, Federal land, Campgrounds, Fishing access, Recreation opportunities) can be expanded. Use its checkboxes to show or hide layers. Bureau of Land Management land is off by default because it is a large dataset; it loads the first time you switch it on.</li>
+    <li><b>Filter what you see.</b> Inside each section, use the drop-downs and checkboxes, for example land type, hunting allowed, camping allowed, campground type, boat facilities or Forest Service activity.</li>
+    <li><b>Search.</b> Type a site name in the search box at the top of the sidebar.</li>
+    <li><b>Click a feature.</b> Clicking a polygon or marker opens a pop-up with its name, details and, where available, a link to the managing agency's page.</li>
+    <li><b>Use the Results list.</b> The Results section lists everything that matches your filters. Click an item to zoom to it.</li>
+    <li><b>Zoom to results / Reset.</b> "Zoom to results" fits the map to what matches your filters. "Reset filters" clears them.</li>
+    <li><b>Read the count chips.</b> The boxes along the bottom of the map show how many features each visible layer currently has.</li>
+  </ol>
+
+  <h2>Map symbols</h2>
+  <table>
+    <tr><th>Symbol</th><th>Meaning</th></tr>
+    <tr><td><span class="sw" style="background:#d95f02"></span>Polygon</td><td>State-managed land (FWP). Federal land is also drawn as polygons, colored by agency.</td></tr>
+    <tr><td><span class="sw c" style="background:#e6ab02"></span>Circle</td><td>State campgrounds and cabins.</td></tr>
+    <tr><td><span class="sw d" style="background:#e6ab02"></span>Diamond</td><td>Forest Service campgrounds and cabins.</td></tr>
+    <tr><td><span class="sw" style="background:#7570b3"></span>Square</td><td>Fishing access sites.</td></tr>
+    <tr><td><span class="sw d" style="background:#7570b3"></span>Diamond</td><td>Forest Service fishing sites.</td></tr>
+  </table>
+  <p>Colors come from the ColorBrewer Dark2 palette, which is colorblind-safe.</p>
+
+  <h2>Data contributions</h2>
+  <table>
+    <tr><th>Data</th><th>Source</th></tr>
+    <tr><td>State parks, fishing access sites, FWP lands (state land), park facilities and activities</td><td>Montana Fish, Wildlife &amp; Parks (FWP), ArcGIS Online feature services (<code>FWPLND_STATEPARKS_POINTS</code>, <code>FWPLND_STATEPARKS_FACILITIES_PTS</code>, <code>FWPLND_FWPLANDS_PARKS_ACTIVITIES</code>, <code>FWPLND_FWPLANDS_SITES</code>, <code>FWPLND_FAS_POINTS</code>).</td></tr>
+    <tr><td>Federal land (Forest Service, National Park Service, Fish &amp; Wildlife Service, Bureau of Land Management)</td><td>Esri, <i>USA Federal Lands</i> feature service, clipped to the Montana state border.</td></tr>
+    <tr><td>Forest Service campgrounds, fishing and recreation opportunities</td><td>USDA Forest Service Enterprise Data Warehouse, <i>Recreation Opportunities</i> map service, clipped to Montana.</td></tr>
+    <tr><td>Montana state border</td><td>Esri, <i>USA States Generalized Boundaries</i>.</td></tr>
+    <tr><td>Basemap</td><td>Esri World Light Gray Base and Reference tiles.</td></tr>
+    <tr><td>Mapping library</td><td><a href="https://leafletjs.com">Leaflet</a> for the map and <a href="https://turfjs.org">Turf.js</a> for clipping to the state border.</td></tr>
+  </table>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>Data is loaded live from the agencies above each time the page opens, so it is only as current as their services.</li>
+    <li>Federal campground and recreation points for the Bureau of Land Management and National Park Service are not included; only Forest Service points are available without an API key.</li>
+    <li>Boundaries are simplified for speed and are for planning only. Confirm access, closures and regulations with the managing agency before you go.</li>
+  </ul>
+</main>
+</body>
+</html>

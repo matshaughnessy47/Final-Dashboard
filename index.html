@@ -47,6 +47,9 @@
   .popup table { font-size: .8rem; border-collapse: collapse; }
   .popup td { padding: 1px 8px 1px 0; vertical-align: top; }
   .mk { border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.6); }
+  .badge { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; }
+  .badge.circle { border-radius: 50%; } .badge.square { border-radius: 5px; }
+  span.badge { width: 18px; height: 18px; border: 1px solid rgba(0,0,0,.35); }
   @media (max-width: 800px) {
     .app { grid-template-columns: 1fr; grid-template-rows: auto 50vh 1fr; }
     aside { border-right: 0; } #mapwrap { order: -1; grid-row: 2; }
@@ -162,10 +165,10 @@ const LAYERS = [
   { key: 'nps',   section: 'federal', name: 'National Park Service',     source: 'nps',        shape: 'poly',   color: '#e7298a', nameField: 'unit_name', on: false },
   { key: 'fws',   section: 'federal', name: 'Fish & Wildlife Service',   source: 'fws',        shape: 'poly',   color: '#666666', nameField: 'unit_name', on: false },
   { key: 'blm',   section: 'federal', name: 'Bureau of Land Management', source: 'blm',        shape: 'poly',   color: '#a6761d', nameField: 'unit_name', on: false },
-  { key: 'camp',  section: 'camp',    name: 'Campgrounds & cabins',      source: 'facilities', shape: 'circle', color: '#e6ab02', nameField: 'FAC_NAME', member: p => isCampFac(p.FAC_TYPE), on: true },
-  { key: 'fish',  section: 'fish',    name: 'Fishing access sites',      source: 'fas',        shape: 'square', color: '#7570b3', nameField: 'NAME', on: true },
-  { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'diamond', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: false },
-  { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'diamond', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: false },
+  { key: 'camp',  section: 'camp',    name: 'Campgrounds & cabins',      source: 'facilities', shape: 'circle', icon: 'tent', color: '#e6ab02', nameField: 'FAC_NAME', member: p => isCampFac(p.FAC_TYPE), on: true },
+  { key: 'fish',  section: 'fish',    name: 'Fishing access sites',      source: 'fas',        shape: 'circle', icon: 'fish', color: '#7570b3', nameField: 'NAME', on: true },
+  { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'square', icon: 'tent', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: false },
+  { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'square', icon: 'fish', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: false },
   { key: 'fedrec',  section: 'rec',  name: 'Forest Service recreation', source: 'fsrec', shape: 'diamond', color: '#1b9e77', nameField: 'recareaname', dedupe: true, small: true, member: p => p.markeractivitygroup && !/Camping|Fishing|Shield|Intermediate/.test(p.markeractivitygroup), on: false },
   { key: 'parks', section: 'rec',     name: 'State parks',               source: 'parks',      shape: 'circle', color: '#1b9e77', nameField: 'NAME', on: true },
   { key: 'rec',   section: 'rec',     name: 'Park facilities (trails, ramps, etc.)', source: 'facilities', shape: 'circle', color: '#377eb8', nameField: 'FAC_NAME', member: p => !isCampFac(p.FAC_TYPE), small: true, on: false }
@@ -266,7 +269,22 @@ function indexBySite(features) {
   return m;
 }
 
+const GLYPHS = {
+  tent: '<path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/>',
+  fish: '<path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/><circle cx="7.5" cy="11" r="1.1" fill="#000" fill-opacity=".55"/>'
+};
+const glyph = (name, px) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${GLYPHS[name]}</svg>`;
+// Legend/list swatch: icon layers get a small badge with their glyph.
+const swatch = ly => ly.icon
+  ? `<span class="badge ${ly.shape}" style="background:${ly.color}">${glyph(ly.icon, 12)}</span>`
+  : `<span class="sw ${ly.shape}" style="background:${ly.color}"></span>`;
+
 function markerIcon(L_) {
+  if (L_.icon) {
+    const size = 24;
+    return L.divIcon({ className: '', iconSize: [size, size],
+      html: `<div class="mk badge ${L_.shape}" style="width:${size}px;height:${size}px;background:${L_.color}">${glyph(L_.icon, 15)}</div>` });
+  }
   const size = L_.small ? 9 : 15;
   const radius = L_.shape === 'circle' ? '50%' : '2px';
   const rot = L_.shape === 'diamond' ? 'transform:rotate(45deg);' : '';
@@ -406,7 +424,7 @@ function renderList() {
   const ul = $('list'); ul.innerHTML = '';
   items.slice(0, 300).forEach(x => {
     const li = document.createElement('li');
-    li.innerHTML = `<span class="sw ${x._ly.shape}" style="background:${x._ly.color}"></span>${esc(x._p[x._ly.nameField])}<small>${esc(x._ly.name)}</small>`;
+    li.innerHTML = `${swatch(x._ly)}${esc(x._p[x._ly.nameField])}<small>${esc(x._ly.name)}</small>`;
     li.addEventListener('click', () => {
       if (x.getBounds) map.fitBounds(x.getBounds(), { maxZoom: 14 }); else map.setView(x.getLatLng(), 13);
       x.openPopup();
@@ -438,7 +456,7 @@ function buildUI() {
   LAYERS.forEach(ly => {
     state.groups[ly.key] = L.featureGroup();
     const lab = document.createElement('label'); lab.className = 'row';
-    lab.innerHTML = `<input type="checkbox" ${ly.on ? 'checked' : ''}><span class="sw ${ly.shape}" style="background:${ly.color}"></span>${esc(ly.name)}`;
+    lab.innerHTML = `<input type="checkbox" ${ly.on ? 'checked' : ''}>${swatch(ly)}${esc(ly.name)}`;
     lab.firstChild.addEventListener('change', e => setLayerOn(ly, e.target.checked));
     $('ctl-' + ly.section).appendChild(lab);
   });

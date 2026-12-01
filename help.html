@@ -18,6 +18,8 @@
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
   .sw.d { transform: rotate(45deg) scale(.85); }
   .sw.c { border-radius: 50%; }
+  .b { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 8px; vertical-align: middle; border: 1px solid rgba(0,0,0,.35); }
+  .b.c { border-radius: 50%; } .b.s { border-radius: 5px; }
 </style>
 </head>
 <body>
@@ -43,10 +45,10 @@
   <table>
     <tr><th>Symbol</th><th>Meaning</th></tr>
     <tr><td><span class="sw" style="background:#d95f02"></span>Polygon</td><td>State-managed land (FWP). Federal land is also drawn as polygons, colored by agency.</td></tr>
-    <tr><td><span class="sw c" style="background:#e6ab02"></span>Circle</td><td>State campgrounds and cabins.</td></tr>
-    <tr><td><span class="sw d" style="background:#e6ab02"></span>Diamond</td><td>Forest Service campgrounds and cabins.</td></tr>
-    <tr><td><span class="sw" style="background:#7570b3"></span>Square</td><td>Fishing access sites.</td></tr>
-    <tr><td><span class="sw d" style="background:#7570b3"></span>Diamond</td><td>Forest Service fishing sites.</td></tr>
+    <tr><td><span class="b c" style="background:#e6ab02"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/></svg></span>Tent, round</td><td>State campgrounds and cabins.</td></tr>
+    <tr><td><span class="b s" style="background:#e6ab02"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/></svg></span>Tent, rounded square</td><td>Forest Service campgrounds and cabins.</td></tr>
+    <tr><td><span class="b c" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, round</td><td>State fishing access sites.</td></tr>
+    <tr><td><span class="b s" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, rounded square</td><td>Forest Service fishing sites.</td></tr>
   </table>
   <p>Colors come from the ColorBrewer Dark2 palette, which is colorblind-safe.</p>
 

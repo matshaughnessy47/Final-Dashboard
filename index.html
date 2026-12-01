@@ -17,6 +17,7 @@
   aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 12px 20px; }
   #mapwrap { position: relative; min-height: 0; }
   #map { height: 100%; width: 100%; }
+  #stats[hidden] { display: none; }
   #stats { position: absolute; z-index: 800; left: 50%; transform: translateX(-50%); bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90%; pointer-events: none; }
   #stats .chip { pointer-events: auto; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-top: 4px solid; border-radius: 6px; padding: 4px 10px; font-size: .78rem; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
   #stats .chip b { display: block; font-size: 1.05rem; }
@@ -118,7 +119,7 @@
     <div class="status" id="status">Loading data…</div>
   </aside>
 
-  <div id="mapwrap"><div id="map"></div><div id="stats"></div></div>
+  <div id="mapwrap"><div id="map"></div><div id="stats" hidden></div></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

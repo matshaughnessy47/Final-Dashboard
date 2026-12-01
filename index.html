@@ -35,8 +35,17 @@
   .sw.circle { border-radius: 50%; } .sw.square { border-radius: 2px; } .sw.poly { opacity: .65; border-radius: 2px; } .sw.diamond { transform: rotate(45deg) scale(.85); border-radius: 2px; }
   .sub { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 8px 0 2px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
-  #list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
-  #list li { padding: 5px 9px; border-bottom: 1px solid var(--line); font-size: .85rem; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .legend { background: #fff; border-radius: 5px; box-shadow: 0 1px 5px rgba(0,0,0,.4); padding: 6px 10px; font-size: .78rem; max-width: 240px; }
+  .legend summary { cursor: pointer; font-weight: 600; }
+  .legend .lg { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+  .legend .lgh { margin-top: 8px; font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+  #list { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+  #list details.park { border-bottom: 1px solid var(--line); }
+  #list details.park > summary { padding: 6px 9px; font-size: .86rem; font-weight: 600; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  #list details.park > summary small { margin-left: auto; background: #ecebe5; border-radius: 10px; padding: 0 7px; font-weight: 400; }
+  #list ul { list-style: none; margin: 0; padding: 0; background: #faf9f5; }
+  #list li { padding: 4px 9px 4px 20px; border-top: 1px solid var(--line); font-size: .82rem; cursor: pointer; display: flex; gap: 8px; align-items: center; }
   #list li:hover { background: #f0efe8; }
   #list li small { margin-left: auto; color: var(--muted); white-space: nowrap; }
   button { font: inherit; font-size: .88rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #f3f2ec; cursor: pointer; }
@@ -68,64 +77,40 @@
   <aside>
     <input type="search" id="search" placeholder="Search by site name…">
 
-    <details open id="sec-state">
-      <summary>State land <small id="n-state"></small></summary>
+    <details open id="sec-agency">
+      <summary>1. Who manages the land?</summary>
+      <div class="body pick" id="pickAgency"></div>
+    </details>
+
+    <details open id="sec-type">
+      <summary>2. What are you looking for?</summary>
+      <div class="body pick" id="pickType"></div>
+    </details>
+
+    <details id="sec-more">
+      <summary>3. Narrow it down (optional)</summary>
       <div class="body">
-        <div id="ctl-state"></div>
-        <details class="filters"><summary>Filters</summary>
-        <div class="sub">Land type</div>
+        <div class="sub">State land type</div>
         <select id="fPubtype"></select>
         <label class="row"><input type="checkbox" id="fHunting"> Hunting allowed</label>
         <label class="row"><input type="checkbox" id="fCampingState"> Camping allowed</label>
-        </details>
-      </div>
-    </details>
-
-    <details id="sec-federal">
-      <summary>Federal land <small id="n-federal"></small></summary>
-      <div class="body" id="ctl-federal"></div>
-    </details>
-
-    <details id="sec-camp">
-      <summary>Campgrounds <small id="n-camp"></small></summary>
-      <div class="body">
-        <div id="ctl-camp"></div>
-        <details class="filters"><summary>Filters</summary>
         <div class="sub">Campground type</div>
         <select id="fCampType"></select>
-        </details>
-      </div>
-    </details>
-
-    <details id="sec-fish">
-      <summary>Fishing access <small id="n-fish"></small></summary>
-      <div class="body">
-        <div id="ctl-fish"></div>
-        <details class="filters"><summary>Filters</summary>
+        <div class="sub">Fishing access</div>
         <label class="row"><input type="checkbox" id="fBoat"> Boat facilities</label>
         <label class="row"><input type="checkbox" id="fCampingFish"> Camping allowed</label>
-        </details>
-      </div>
-    </details>
-
-    <details id="sec-rec">
-      <summary>Recreation opportunities <small id="n-rec"></small></summary>
-      <div class="body">
-        <div id="ctl-rec"></div>
-        <details class="filters"><summary>Filters</summary>
         <div class="sub">State park activities</div>
         <div class="grid2" id="activityFilters"></div>
         <div class="sub">Facility type</div>
         <select id="fRecType"></select>
         <div class="sub">Forest Service activity</div>
         <select id="fFedRec"></select>
-        </details>
       </div>
     </details>
 
-    <details>
-      <summary>Results <small id="resultCount"></small></summary>
-      <div class="body"><ul id="list"></ul></div>
+    <details open>
+      <summary>Results by park <small id="resultCount"></small></summary>
+      <div class="body"><div id="list"></div></div>
     </details>
 
     <div style="margin-top:10px"><button id="reset">Reset filters</button> <button id="fit">Zoom to results</button></div>
@@ -198,7 +183,20 @@ const LAYERS = [
   { key: 'rec',   section: 'rec',     name: 'Park facilities (trails, ramps, etc.)', source: 'facilities', shape: 'circle', color: '#377eb8', nameField: 'FAC_NAME', member: p => !isCampFac(p.FAC_TYPE), small: true, on: false }
 ];
 
+// Every layer belongs to one agency and one type; a layer is shown when both are ticked in the sidebar.
+const AGENCIES = { state: ['Montana state (FWP)', '#d95f02'], usfs: ['Forest Service', '#66a61e'], nps: ['National Park Service', '#e7298a'], blm: ['Bureau of Land Management', '#a6761d'], fws: ['Fish & Wildlife Service', '#666666'] };
+const TYPES = { camp: 'Campgrounds & cabins', fish: 'Fishing & boat access', rec: 'Parks, trails & recreation', land: 'Land boundaries' };
+const PICK = {
+  state: ['state', 'land'], usfs: ['usfs', 'land'], nps: ['nps', 'land'], fws: ['fws', 'land'], blm: ['blm', 'land'],
+  camp: ['state', 'camp'], fish: ['state', 'fish'], parks: ['state', 'rec'], rec: ['state', 'rec'],
+  fedcamp: ['usfs', 'camp'], fedfish: ['usfs', 'fish'], fedrec: ['usfs', 'rec'],
+  npscamp: ['nps', 'camp'], npsfish: ['nps', 'fish'], npsrec: ['nps', 'rec'],
+  blmcamp: ['blm', 'camp'], blmfish: ['blm', 'fish'], blmrecl: ['blm', 'rec']
+};
+LAYERS.forEach(ly => { [ly.agency, ly.type] = PICK[ly.key]; });
+
 const state = {
+  agencies: new Set(['state']), types: new Set(Object.keys(TYPES)),
   data: {}, groups: {}, loading: {}, actBySite: new Map(), facBySite: new Map(),
   f: { text: '', pubtype: '', hunting: false, campState: false, boat: false, campFish: false, campType: '', recType: '', fedRec: '', acts: new Set() }
 };
@@ -304,11 +302,17 @@ const swatch = ly => ly.icon
   : `<span class="sw ${ly.shape}" style="background:${ly.color}"></span>`;
 
 // Facility records are often named only by a number; lead with the park name instead.
+const nice = n => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n);
+
+// The park, forest or area a feature belongs to; used to group the Results list.
+function parkOf(p, ly) {
+  const v = { npspoi: p.UNITNAME, blmrec: p.UNIT_NAME, fsrec: p.forestname, facilities: p.SITE_NAME }[ly.source];
+  return nice(String(v || '').trim()) || titleOf(p, ly);
+}
+
 function titleOf(p, ly) {
   const n = String(p[ly.nameField] ?? '').trim();
-  if (ly.source === 'npspoi' || ly.source === 'blmrec') {
-    return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n;
-  }
+  if (ly.source === 'npspoi' || ly.source === 'blmrec') return nice(n);
   if (ly.source !== 'facilities') return n;
   const site = String(p.SITE_NAME || '').trim();
   if (!n || /^\d+$/.test(n)) return site || n;
@@ -345,7 +349,21 @@ function rows(list) {
   return r ? `<table>${r}</table>` : '';
 }
 
-function popupHtml(ly, p) {
+// Names of loaded recreation points that fall inside a federal polygon.
+function pointsInside(feature) {
+  if (!feature.geometry) return [];
+  const names = new Set();
+  LAYERS.filter(l => l.shape !== 'poly' && ['npspoi', 'blmrec', 'fsrec'].includes(l.source) && state.data[l.source]).forEach(l => {
+    state.data[l.source].forEach(pt => {
+      if (!l.member || l.member(pt.properties)) {
+        try { if (turf.booleanPointInPolygon(pt, feature)) names.add(titleOf(pt.properties, l)); } catch (e) { /* skip bad geometry */ }
+      }
+    });
+  });
+  return [...names].sort();
+}
+
+function popupHtml(ly, p, f_) {
   const tags = [];
   let body = '';
   let link = safeUrl(p.WEB_PAGE || p.link);
@@ -376,15 +394,17 @@ function popupHtml(ly, p) {
     link = safeUrl(p.recareaurl);
   } else if (ly.source === 'npspoi') {
     tags.push(p.POITYPE, 'National Park Service');
-    body += rows([['Unit', p.UNITNAME], ['Seasonal', p.SEASONAL], ['Season', p.SEASDESC]]);
+    body += `<p>Located in <b>${esc(parkOf(p, ly))}</b></p>` + rows([['Seasonal', p.SEASONAL], ['Season', p.SEASDESC]]);
   } else if (ly.source === 'blmrec') {
     tags.push(p.FET_SUBTYPE, 'Bureau of Land Management');
     const d = stripHtml(p.DESCRIPTION);
     if (d) body += `<p>${esc(d.length > 320 ? d.slice(0, 320) + '…' : d)}</p>`;
-    body += rows([['Unit', p.UNIT_NAME]]);
+    body += `<p>Located in <b>${esc(parkOf(p, ly))}</b></p>`;
     link = safeUrl(p.WEB_LINK);
   } else {
     tags.push(p.Agency);
+    const inside = pointsInside(f_ || {});
+    if (inside.length) body += `<p><b>${inside.length} recreation site${inside.length > 1 ? 's' : ''} inside:</b></p><ul style="margin:2px 0 4px 16px;padding:0;font-size:.8rem">${inside.slice(0, 12).map(n => `<li>${esc(n)}</li>`).join('')}${inside.length > 12 ? `<li>…and ${inside.length - 12} more</li>` : ''}</ul>`;
   }
   let links = '';
   if (link) links += `<a href="${esc(link)}" target="_blank" rel="noopener">Website</a> `;
@@ -436,7 +456,7 @@ function renderLayer(ly) {
     pointToLayer: (f, latlng) => L.marker(latlng, { icon: markerIcon(ly), title: titleOf(f.properties, ly) }),
     style: () => ({ ...layerStyle(ly), pane: ly.section === 'federal' ? 'federal' : 'overlayPane' }),
     onEachFeature: (f, layer) => {
-      layer.bindPopup(() => popupHtml(ly, f.properties), { maxWidth: 300 });
+      layer.bindPopup(() => popupHtml(ly, f.properties, f), { maxWidth: 300 });
       layer._p = f.properties; layer._ly = ly;
       group.addLayer(layer);
     }
@@ -447,15 +467,16 @@ function renderLayer(ly) {
 
 function render() {
   LAYERS.forEach(renderLayer);
-  renderBadges(); renderStats(); renderList();
+  renderStats(); renderList();
 }
 
-function renderBadges() {
-  ['state', 'federal', 'camp', 'fish', 'rec'].forEach(sec => {
-    const n = LAYERS.filter(l => l.section === sec).reduce((a, l) => a + (l._count || 0), 0);
-    $('n-' + sec).textContent = n ? n.toLocaleString() : '';
-  });
+async function applySelection() {
+  await Promise.all(LAYERS.map(ly => {
+    const want = state.agencies.has(ly.agency) && state.types.has(ly.type);
+    if (want !== map.hasLayer(state.groups[ly.key])) return setLayerOn(ly, want);
+  }));
 }
+
 function renderStats() {
   $('stats').innerHTML = LAYERS.filter(l => map.hasLayer(state.groups[l.key])).map(l =>
     `<div class="chip" style="border-top-color:${l.color}"><b>${(l._count || 0).toLocaleString()}</b>${esc(l.name)}</div>`).join('');
@@ -464,17 +485,34 @@ function renderList() {
   const items = [];
   LAYERS.filter(l => map.hasLayer(state.groups[l.key]) && l.section !== 'federal').forEach(l =>
     state.groups[l.key].eachLayer(x => items.push(x)));
-  items.sort((a, b) => titleOf(a._p, a._ly).localeCompare(titleOf(b._p, b._ly)));
-  $('resultCount').textContent = `(${items.length.toLocaleString()})`;
-  const ul = $('list'); ul.innerHTML = '';
-  items.slice(0, 300).forEach(x => {
-    const li = document.createElement('li');
-    li.innerHTML = `${swatch(x._ly)}${esc(titleOf(x._p, x._ly))}<small>${esc(x._ly.name)}</small>`;
-    li.addEventListener('click', () => {
-      if (x.getBounds) map.fitBounds(x.getBounds(), { maxZoom: 14 }); else map.setView(x.getLatLng(), 13);
-      x.openPopup();
+  const parks = new Map();
+  items.forEach(x => {
+    const k = parkOf(x._p, x._ly);
+    if (!parks.has(k)) parks.set(k, []);
+    parks.get(k).push(x);
+  });
+  const names = [...parks.keys()].sort((a, b) => a.localeCompare(b));
+  $('resultCount').textContent = `(${names.length.toLocaleString()} places)`;
+  const box = $('list'); box.innerHTML = '';
+  const goto = x => {
+    if (x.getBounds) map.fitBounds(x.getBounds(), { maxZoom: 14 }); else map.setView(x.getLatLng(), 13);
+    x.openPopup();
+  };
+  names.slice(0, 200).forEach(name => {
+    const group = parks.get(name).sort((a, b) => titleOf(a._p, a._ly).localeCompare(titleOf(b._p, b._ly)));
+    const d = document.createElement('details'); d.className = 'park';
+    const s = document.createElement('summary');
+    s.innerHTML = `<span>${esc(name)}</span><small>${group.length}</small>`;
+    d.appendChild(s);
+    const ul = document.createElement('ul');
+    group.forEach(x => {
+      const li = document.createElement('li');
+      li.innerHTML = `${swatch(x._ly)}${esc(titleOf(x._p, x._ly))}<small>${esc(x._ly.name)}</small>`;
+      li.addEventListener('click', () => goto(x));
+      ul.appendChild(li);
     });
-    ul.appendChild(li);
+    d.appendChild(ul);
+    box.appendChild(d);
   });
 }
 function fitResults() {
@@ -492,19 +530,22 @@ async function setLayerOn(ly, on) {
     $('status').textContent = '';
     if (ds.key === 'fsrec') fillFedActs();
   }
-  if (!ly._rendered) { renderLayer(ly); ly._rendered = true; renderBadges(); }
+  if (!(state.agencies.has(ly.agency) && state.types.has(ly.type))) return; // unticked while loading
+  if (!ly._rendered) { renderLayer(ly); ly._rendered = true; }
   state.groups[ly.key].addTo(map);
   renderStats(); renderList();
 }
 
 function buildUI() {
-  LAYERS.forEach(ly => {
-    state.groups[ly.key] = L.featureGroup();
+  LAYERS.forEach(ly => { state.groups[ly.key] = L.featureGroup(); });
+  const pick = (id, entries, set) => entries.forEach(([k, label, color]) => {
     const lab = document.createElement('label'); lab.className = 'row';
-    lab.innerHTML = `<input type="checkbox" ${ly.on ? 'checked' : ''}>${swatch(ly)}${esc(ly.name)}`;
-    lab.firstChild.addEventListener('change', e => setLayerOn(ly, e.target.checked));
-    $('ctl-' + ly.section).appendChild(lab);
+    lab.innerHTML = `<input type="checkbox" ${set.has(k) ? 'checked' : ''}>${color ? `<span class="dot" style="background:${color}"></span>` : ''}${esc(label)}`;
+    lab.firstChild.addEventListener('change', e => { e.target.checked ? set.add(k) : set.delete(k); applySelection(); });
+    $(id).appendChild(lab);
   });
+  pick('pickAgency', Object.entries(AGENCIES).map(([k, [n, c]]) => [k, n, c]), state.agencies);
+  pick('pickType', Object.entries(TYPES), state.types);
 
   const af = $('activityFilters');
   Object.entries(ACTIVITIES).forEach(([k, label]) => {
@@ -523,7 +564,7 @@ function buildUI() {
 
   $('reset').addEventListener('click', () => {
     state.f = { text: '', pubtype: '', hunting: false, campState: false, boat: false, campFish: false, campType: '', recType: '', fedRec: '', acts: new Set() };
-    document.querySelectorAll('aside .body input[type=checkbox]').forEach(c => { if (!c.closest('[id^=ctl-]')) c.checked = false; });
+    document.querySelectorAll('aside .body input[type=checkbox]').forEach(c => { if (!c.closest('.pick')) c.checked = false; });
     document.querySelectorAll('aside select').forEach(s => s.value = '');
     $('search').value = '';
     render();
@@ -544,6 +585,28 @@ function fillFedActs() {
   $('fFedRec').innerHTML = opt(acts);
 }
 
+// Collapsible legend, placed under the basemap selector.
+const legend = L.control({ position: 'topright' });
+legend.onAdd = () => {
+  const div = L.DomUtil.create('div', 'legend');
+  const sym = k => swatch(LAYERS.find(l => l.key === k));
+  const row = (s, t) => `<div class="lg">${s}<span>${t}</span></div>`;
+  div.innerHTML = `<details><summary>Legend</summary>
+    ${row(sym('camp'), 'State campground / cabin')}
+    ${row(sym('fedcamp'), 'Federal campground / cabin (USFS, NPS, BLM)')}
+    ${row(sym('fish'), 'State fishing access')}
+    ${row(sym('fedfish'), 'Federal fishing / boat access')}
+    ${row(sym('parks'), 'State park')}
+    ${row(sym('rec'), 'State park facility')}
+    ${row(sym('fedrec'), 'Federal recreation site')}
+    <div class="lgh">Land boundaries</div>
+    ${Object.values(AGENCIES).map(([n, c]) => row(`<span class="dot" style="background:${c}"></span>`, n)).join('')}
+  </details>`;
+  L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div);
+  return div;
+};
+legend.addTo(map);
+
 buildUI();
 const eager = DATASETS.filter(d => !d.lazy);
 Promise.allSettled(eager.map(load)).then(results => {
@@ -551,8 +614,8 @@ Promise.allSettled(eager.map(load)).then(results => {
   state.actBySite = indexBySite(state.data.activities || []);
   state.facBySite = indexBySite(state.data.facilities || []);
   fillFacilityTypes();
-  LAYERS.forEach(ly => { renderLayer(ly); if (ly.on) state.groups[ly.key].addTo(map); });
-  renderBadges(); renderStats(); renderList();
+  LAYERS.forEach(renderLayer);
+  applySelection();
   const total = eager.reduce((n, d) => n + (state.data[d.key] || []).length, 0);
   $('status').textContent = failed.length
     ? `Some datasets failed to load: ${failed.map(f => f.reason.message).join('; ')}`

@@ -147,25 +147,25 @@ const DATASETS = [
   { key: 'activities', name: 'State Park Activities',     url: FWP + 'FWPLND_FWPLANDS_PARKS_ACTIVITIES/FeatureServer/0' },
   { key: 'facilities', name: 'State Park Facilities',     url: FWP + 'FWPLND_STATEPARKS_FACILITIES_PTS/FeatureServer/0' },
   { key: 'fas',        name: 'Fishing Access',            url: FWP + 'FWPLND_FAS_POINTS/FeatureServer/0' },
-  { key: 'usfs',       name: 'U.S. Forest Service',       url: FED, where: "Agency='Forest Service'",        bbox: MT_BBOX, simplify: 0.005 },
-  { key: 'nps',        name: 'National Park Service',     url: FED, where: "Agency='National Park Service'", bbox: MT_BBOX, simplify: 0.005 },
-  { key: 'fws',        name: 'U.S. Fish & Wildlife',      url: FED, where: "Agency='Fish and Wildlife Service'", bbox: MT_BBOX, simplify: 0.005 },
+  { key: 'usfs',       name: 'U.S. Forest Service',       url: FED, where: "Agency='Forest Service'",        bbox: MT_BBOX, simplify: 0.005, lazy: true },
+  { key: 'nps',        name: 'National Park Service',     url: FED, where: "Agency='National Park Service'", bbox: MT_BBOX, simplify: 0.005, lazy: true },
+  { key: 'fws',        name: 'U.S. Fish & Wildlife',      url: FED, where: "Agency='Fish and Wildlife Service'", bbox: MT_BBOX, simplify: 0.005, lazy: true },
   { key: 'fsrec',      name: 'USFS Recreation Opportunities', url: FSREC, bbox: MT_BBOX,
-    outFields: 'recareaid,recareaname,recareaurl,forestname,markeractivity,markeractivitygroup,recareadescription,feedescription,open_season_start,open_season_end,reservation_info,openstatus' },
+    outFields: 'recareaid,recareaname,recareaurl,forestname,markeractivity,markeractivitygroup,recareadescription,feedescription,open_season_start,open_season_end,reservation_info,openstatus', lazy: true },
   { key: 'blm',        name: 'Bureau of Land Management', url: FED, where: "Agency='Bureau of Land Management'", bbox: MT_BBOX, simplify: 0.01, lazy: true }
 ];
 
 // Map layers shown in the sidebar. "source" is a dataset key; "member" picks features from it.
 const LAYERS = [
   { key: 'state', section: 'state',   name: 'FWP lands',                 source: 'lands',      shape: 'poly',   color: '#d95f02', nameField: 'PUBNAME', on: true },
-  { key: 'usfs',  section: 'federal', name: 'Forest Service',            source: 'usfs',       shape: 'poly',   color: '#66a61e', nameField: 'unit_name', on: true },
-  { key: 'nps',   section: 'federal', name: 'National Park Service',     source: 'nps',        shape: 'poly',   color: '#e7298a', nameField: 'unit_name', on: true },
-  { key: 'fws',   section: 'federal', name: 'Fish & Wildlife Service',   source: 'fws',        shape: 'poly',   color: '#666666', nameField: 'unit_name', on: true },
+  { key: 'usfs',  section: 'federal', name: 'Forest Service',            source: 'usfs',       shape: 'poly',   color: '#66a61e', nameField: 'unit_name', on: false },
+  { key: 'nps',   section: 'federal', name: 'National Park Service',     source: 'nps',        shape: 'poly',   color: '#e7298a', nameField: 'unit_name', on: false },
+  { key: 'fws',   section: 'federal', name: 'Fish & Wildlife Service',   source: 'fws',        shape: 'poly',   color: '#666666', nameField: 'unit_name', on: false },
   { key: 'blm',   section: 'federal', name: 'Bureau of Land Management', source: 'blm',        shape: 'poly',   color: '#a6761d', nameField: 'unit_name', on: false },
   { key: 'camp',  section: 'camp',    name: 'Campgrounds & cabins',      source: 'facilities', shape: 'circle', color: '#e6ab02', nameField: 'FAC_NAME', member: p => isCampFac(p.FAC_TYPE), on: true },
   { key: 'fish',  section: 'fish',    name: 'Fishing access sites',      source: 'fas',        shape: 'square', color: '#7570b3', nameField: 'NAME', on: true },
-  { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'diamond', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: true },
-  { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'diamond', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: true },
+  { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'diamond', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: false },
+  { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'diamond', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: false },
   { key: 'fedrec',  section: 'rec',  name: 'Forest Service recreation', source: 'fsrec', shape: 'diamond', color: '#1b9e77', nameField: 'recareaname', dedupe: true, small: true, member: p => p.markeractivitygroup && !/Camping|Fishing|Shield|Intermediate/.test(p.markeractivitygroup), on: false },
   { key: 'parks', section: 'rec',     name: 'State parks',               source: 'parks',      shape: 'circle', color: '#1b9e77', nameField: 'NAME', on: true },
   { key: 'rec',   section: 'rec',     name: 'Park facilities (trails, ramps, etc.)', source: 'facilities', shape: 'circle', color: '#377eb8', nameField: 'FAC_NAME', member: p => !isCampFac(p.FAC_TYPE), small: true, on: false }
@@ -180,9 +180,29 @@ const $ = id => document.getElementById(id);
 const map = L.map('map', { preferCanvas: true });
 map.fitBounds([[44.3, -116.1], [49.1, -104.0]]);
 window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.3, -116.1], [49.1, -104.0]]); });
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 16 }).addTo(map);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' }).addTo(map);
+const NaipTiles = L.TileLayer.extend({
+  getTileUrl(coords) {
+    const b = this._tileCoordsToBounds(coords);
+    const sw = L.CRS.EPSG3857.project(b.getSouthWest()), ne = L.CRS.EPSG3857.project(b.getNorthEast());
+    return `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox=${sw.x},${sw.y},${ne.x},${ne.y}&bboxSR=3857&imageSR=3857&size=256,256&format=jpgpng&f=image`;
+  }
+});
+const esriRef = (name, pane) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16, pane: pane || 'shadowPane' });
+const basemaps = {
+  'NAIP aerial imagery': L.layerGroup([
+    new NaipTiles('', { attribution: 'Imagery: USGS National Map (NAIP)', maxZoom: 19, maxNativeZoom: 17 }),
+    esriRef('Reference/World_Boundaries_and_Places')
+  ]),
+  'Light gray': L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 16 }),
+    esriRef('Canvas/World_Light_Gray_Reference')
+  ]),
+  'USGS topo': L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles: USGS National Map', maxZoom: 16 })
+};
+basemaps['NAIP aerial imagery'].addTo(map);
+L.control.layers(basemaps, null, { position: 'topright', collapsed: true }).addTo(map);
 map.createPane('federal'); map.getPane('federal').style.zIndex = 380; // federal polygons sit under state polygons
+map.createPane('border'); map.getPane('border').style.zIndex = 450; map.getPane('border').style.pointerEvents = 'none';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yes = v => /^yes/i.test(v || '');
@@ -211,6 +231,11 @@ async function fetchAll(ds) {
 const MT_URL = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_States_Generalized_Boundaries/FeatureServer/0/query?where=STATE_ABBR%3D%27MT%27&outFields=STATE_NAME&f=geojson&outSR=4326';
 let mtPromise;
 const getMT = () => mtPromise || (mtPromise = fetch(MT_URL).then(r => r.json()).then(j => j.features[0]));
+getMT().then(mt => {
+  const line = { interactive: false, fill: false, pane: 'border', renderer: L.svg({ pane: 'border' }) };
+  L.geoJSON(mt, { ...line, style: { color: '#fff', weight: 6, opacity: .85, fill: false } }).addTo(map);
+  L.geoJSON(mt, { ...line, style: { color: '#1f2d3d', weight: 2.5, fill: false } }).addTo(map);
+}).catch(() => {});
 async function clipToMontana(features) {
   const mt = await getMT();
   const out = [];
@@ -402,6 +427,7 @@ async function setLayerOn(ly, on) {
     $('status').textContent = `Loading ${ds.name}…`;
     try { await load(ds); } catch (e) { $('status').textContent = e.message; return; }
     $('status').textContent = '';
+    if (ds.key === 'fsrec') fillFedActs();
     renderLayer(ly); renderBadges();
   }
   state.groups[ly.key].addTo(map);
@@ -447,6 +473,10 @@ function fillFacilityTypes() {
   const opt = list => '<option value="">All types</option>' + list.map(t => `<option>${esc(t)}</option>`).join('');
   $('fCampType').innerHTML = opt(types.filter(isCampFac));
   $('fRecType').innerHTML = opt(types.filter(t => !isCampFac(t)));
+  fillFedActs();
+}
+function fillFedActs() {
+  const opt = list => '<option value="">All types</option>' + list.map(t => `<option>${esc(t)}</option>`).join('');
   const acts = [...new Set((state.data.fsrec || []).map(f => f.properties.markeractivity).filter(a => a && !/Camping|Cabin|Fishing|Shield|Intermediate/.test(a)))].sort();
   $('fFedRec').innerHTML = opt(acts);
 }
@@ -463,7 +493,7 @@ Promise.allSettled(eager.map(load)).then(results => {
   const total = eager.reduce((n, d) => n + (state.data[d.key] || []).length, 0);
   $('status').textContent = failed.length
     ? `Some datasets failed to load: ${failed.map(f => f.reason.message).join('; ')}`
-    : `Loaded ${total.toLocaleString()} features. BLM loads when switched on.`;
+    : `Loaded ${total.toLocaleString()} features. Federal layers load when switched on.`;
 });
 </script>
 </body>

@@ -142,6 +142,8 @@ const FWP = 'https://services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/
 const FED = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Federal_Lands/FeatureServer/0';
 const FSREC = 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer/0';
 const MT_BBOX = '-116.1,44.3,-104.0,49.1';
+const NPSPOI = 'https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_POIs_Geographic/FeatureServer/0';
+const BLMREC = 'https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_National_Recreation_Site_Points/FeatureServer/2';
 const PUBTYPES = {
   AFLF: 'Angler/Fishing Land', FAS: 'Fishing Access Site', FCE: 'Conservation Easement', HTC: 'Habitat Tract',
   SP: 'State Park', WCL: 'Wildlife Conservation Land', WHPA: 'Wildlife Habitat Protection Area', WMA: 'Wildlife Management Area'
@@ -165,7 +167,13 @@ const DATASETS = [
   { key: 'fws',        name: 'U.S. Fish & Wildlife',      url: FED, where: "Agency='Fish and Wildlife Service'", bbox: MT_BBOX, simplify: 0.005, lazy: true },
   { key: 'fsrec',      name: 'USFS Recreation Opportunities', url: FSREC, bbox: MT_BBOX,
     outFields: 'recareaid,recareaname,recareaurl,forestname,markeractivity,markeractivitygroup,recareadescription,feedescription,open_season_start,open_season_end,reservation_info,openstatus', lazy: true },
-  { key: 'blm',        name: 'Bureau of Land Management', url: FED, where: "Agency='Bureau of Land Management'", bbox: MT_BBOX, simplify: 0.01, lazy: true }
+  { key: 'blm',        name: 'Bureau of Land Management', url: FED, where: "Agency='Bureau of Land Management'", bbox: MT_BBOX, simplify: 0.01, lazy: true },
+  { key: 'npspoi',     name: 'NPS Points of Interest',    url: NPSPOI, bbox: MT_BBOX, clip: true, lazy: true,
+    where: "PUBLICDISPLAY='Public Map Display' AND POITYPE IN ('Campground','RV Park','Cabin','Trailhead','Picnic Area','Boat Launch','Boat Ramp','Marina','Visitor Center','Viewpoint','Swimming Area','Horseback Riding','Fish Cleaning','Fish Cleaning Station')",
+    outFields: 'POINAME,POITYPE,UNITNAME,SEASONAL,SEASDESC' },
+  { key: 'blmrec',     name: 'BLM Recreation Sites',      url: BLMREC, clip: true, lazy: true,
+    where: "ADMIN_ST='MT' AND WEB_DISPLAY='YES'",
+    outFields: 'FET_NAME,FET_SUBTYPE,DESCRIPTION,WEB_LINK,UNIT_NAME' }
 ];
 
 // Map layers shown in the sidebar. "source" is a dataset key; "member" picks features from it.
@@ -180,6 +188,12 @@ const LAYERS = [
   { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'square', icon: 'tent', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: false },
   { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'square', icon: 'fish', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: false },
   { key: 'fedrec',  section: 'rec',  name: 'Forest Service recreation', source: 'fsrec', shape: 'diamond', color: '#1b9e77', nameField: 'recareaname', dedupe: true, small: true, member: p => p.markeractivitygroup && !/Camping|Fishing|Shield|Intermediate/.test(p.markeractivitygroup), on: false },
+  { key: 'npscamp', section: 'camp', name: 'NPS campgrounds & cabins', source: 'npspoi', shape: 'square', icon: 'tent', color: '#e6ab02', nameField: 'POINAME', member: p => /^(Campground|RV Park|Cabin)$/.test(p.POITYPE), on: false },
+  { key: 'blmcamp', section: 'camp', name: 'BLM campgrounds & cabins', source: 'blmrec', shape: 'square', icon: 'tent', color: '#e6ab02', nameField: 'FET_NAME', member: p => /^(Campground|Campsite|Cabin)/.test(p.FET_SUBTYPE), on: false },
+  { key: 'npsfish', section: 'fish', name: 'NPS boat access & fish cleaning', source: 'npspoi', shape: 'square', icon: 'fish', color: '#7570b3', nameField: 'POINAME', member: p => /^(Boat Launch|Boat Ramp|Marina|Fish Cleaning)/.test(p.POITYPE), on: false },
+  { key: 'blmfish', section: 'fish', name: 'BLM boat access', source: 'blmrec', shape: 'square', icon: 'fish', color: '#7570b3', nameField: 'FET_NAME', member: p => /^Boat/.test(p.FET_SUBTYPE), on: false },
+  { key: 'npsrec',  section: 'rec', name: 'NPS recreation', source: 'npspoi', shape: 'diamond', color: '#1b9e77', nameField: 'POINAME', small: true, member: p => /^(Trailhead|Picnic Area|Visitor Center|Viewpoint|Swimming Area|Horseback Riding)$/.test(p.POITYPE), on: false },
+  { key: 'blmrecl', section: 'rec', name: 'BLM recreation', source: 'blmrec', shape: 'diamond', color: '#1b9e77', nameField: 'FET_NAME', small: true, member: p => /^(Trail Head|Picnic Area|Scenic Overlook|Interpretive Site|Visitor Center|Group Shelter|Staging Area)$/.test(p.FET_SUBTYPE), on: false },
   { key: 'parks', section: 'rec',     name: 'State parks',               source: 'parks',      shape: 'circle', color: '#1b9e77', nameField: 'NAME', on: true },
   { key: 'rec',   section: 'rec',     name: 'Park facilities (trails, ramps, etc.)', source: 'facilities', shape: 'circle', color: '#377eb8', nameField: 'FAC_NAME', member: p => !isCampFac(p.FAC_TYPE), small: true, on: false }
 ];
@@ -237,7 +251,7 @@ async function fetchAll(ds) {
     features.push(...got);
     if (got.length < page) break;
   }
-  return (ds.url === FED || ds.url === FSREC) ? clipToMontana(features) : features;
+  return (ds.clip || ds.url === FED || ds.url === FSREC) ? clipToMontana(features) : features;
 }
 
 // The federal queries use a bounding box, so trim results to the actual state border.
@@ -292,6 +306,9 @@ const swatch = ly => ly.icon
 // Facility records are often named only by a number; lead with the park name instead.
 function titleOf(p, ly) {
   const n = String(p[ly.nameField] ?? '').trim();
+  if (ly.source === 'npspoi' || ly.source === 'blmrec') {
+    return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n;
+  }
   if (ly.source !== 'facilities') return n;
   const site = String(p.SITE_NAME || '').trim();
   if (!n || /^\d+$/.test(n)) return site || n;
@@ -357,6 +374,15 @@ function popupHtml(ly, p) {
     if (d) body += `<p>${esc(d.length > 320 ? d.slice(0, 320) + '…' : d)}</p>`;
     body += rows([['Forest', p.forestname], ['Fee', stripHtml(p.feedescription)], ['Season', p.open_season_start && p.open_season_end ? `${p.open_season_start} – ${p.open_season_end}` : ''], ['Status', p.openstatus], ['Reservations', stripHtml(p.reservation_info)]]);
     link = safeUrl(p.recareaurl);
+  } else if (ly.source === 'npspoi') {
+    tags.push(p.POITYPE, 'National Park Service');
+    body += rows([['Unit', p.UNITNAME], ['Seasonal', p.SEASONAL], ['Season', p.SEASDESC]]);
+  } else if (ly.source === 'blmrec') {
+    tags.push(p.FET_SUBTYPE, 'Bureau of Land Management');
+    const d = stripHtml(p.DESCRIPTION);
+    if (d) body += `<p>${esc(d.length > 320 ? d.slice(0, 320) + '…' : d)}</p>`;
+    body += rows([['Unit', p.UNIT_NAME]]);
+    link = safeUrl(p.WEB_LINK);
   } else {
     tags.push(p.Agency);
   }
@@ -465,8 +491,8 @@ async function setLayerOn(ly, on) {
     try { await load(ds); } catch (e) { $('status').textContent = e.message; return; }
     $('status').textContent = '';
     if (ds.key === 'fsrec') fillFedActs();
-    renderLayer(ly); renderBadges();
   }
+  if (!ly._rendered) { renderLayer(ly); ly._rendered = true; renderBadges(); }
   state.groups[ly.key].addTo(map);
   renderStats(); renderList();
 }

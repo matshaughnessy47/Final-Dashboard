@@ -46,9 +46,8 @@
     <tr><th>Symbol</th><th>Meaning</th></tr>
     <tr><td><span class="sw" style="background:#d95f02"></span>Polygon</td><td>State-managed land (FWP). Federal land is also drawn as polygons, colored by agency.</td></tr>
     <tr><td><span class="b c" style="background:#e6ab02"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/></svg></span>Tent, round</td><td>State campgrounds and cabins.</td></tr>
-    <tr><td><span class="b s" style="background:#e6ab02"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/></svg></span>Tent, rounded square</td><td>Forest Service campgrounds and cabins.</td></tr>
-    <tr><td><span class="b c" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, round</td><td>State fishing access sites.</td></tr>
-    <tr><td><span class="b s" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, rounded square</td><td>Forest Service fishing sites.</td></tr>
+    <tr><td><span class="b s" style="background:#e6ab02"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path fill-rule="evenodd" d="M12 3 1.5 20h21L12 3Zm0 6.5L8 20h8l-4-10.5Z"/></svg></span>Tent, rounded square</td><td>    Forest Service, National Park Service and BLM campgrounds and cabins.</td></tr>    <tr><td><span class="b c" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, round</td><td>State fishing access sites.</td></tr>
+    <tr><td><span class="b s" style="background:#7570b3"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 12c3-5 9-6 13-2l6-4v12l-6-4c-4 4-10 3-13-2Z"/></svg></span>Fish, rounded square</td><td>Forest Service, NPS and BLM fishing and boat-access sites.</td></tr>
   </table>
   <p>Colors come from the ColorBrewer Dark2 palette, which is colorblind-safe.</p>
 
@@ -58,6 +57,8 @@
     <tr><td>State parks, fishing access sites, FWP lands (state land), park facilities and activities</td><td>Montana Fish, Wildlife &amp; Parks (FWP), ArcGIS Online feature services (<code>FWPLND_STATEPARKS_POINTS</code>, <code>FWPLND_STATEPARKS_FACILITIES_PTS</code>, <code>FWPLND_FWPLANDS_PARKS_ACTIVITIES</code>, <code>FWPLND_FWPLANDS_SITES</code>, <code>FWPLND_FAS_POINTS</code>).</td></tr>
     <tr><td>Federal land (Forest Service, National Park Service, Fish &amp; Wildlife Service, Bureau of Land Management)</td><td>Esri, <i>USA Federal Lands</i> feature service, clipped to the Montana state border.</td></tr>
     <tr><td>Forest Service campgrounds, fishing and recreation opportunities</td><td>USDA Forest Service Enterprise Data Warehouse, <i>Recreation Opportunities</i> map service, clipped to Montana.</td></tr>
+    <tr><td>National Park Service campgrounds, boat access and recreation</td><td>National Park Service, <i>NPS Public Points of Interest</i> feature service, clipped to Montana.</td></tr>
+    <tr><td>BLM campgrounds, boat access and recreation</td><td>Bureau of Land Management, <i>National Recreation Site Points</i> feature service (Montana sites shown on the public web).</td></tr>
     <tr><td>Montana state border</td><td>Esri, <i>USA States Generalized Boundaries</i>.</td></tr>
     <tr><td>Basemap</td><td>Esri World Light Gray Base and Reference tiles.</td></tr>
     <tr><td>Mapping library</td><td><a href="https://leafletjs.com">Leaflet</a> for the map and <a href="https://turfjs.org">Turf.js</a> for clipping to the state border.</td></tr>
@@ -66,7 +67,7 @@
   <h2>Good to know</h2>
   <ul>
     <li>Data is loaded live from the agencies above each time the page opens, so it is only as current as their services.</li>
-    <li>Federal campground and recreation points for the Bureau of Land Management and National Park Service are not included; only Forest Service points are available without an API key.</li>
+    <li>Forest Service, National Park Service and BLM campgrounds, boat access and recreation points are available in the Campgrounds, Fishing access and Recreation sections. They are off until you switch them on. Their rounded-square (campgrounds, boat access) or diamond (recreation) markers use the same colors as the state layers.</li>
     <li>Boundaries are simplified for speed and are for planning only. Confirm access, closures and regulations with the managing agency before you go.</li>
   </ul>
 </main>

@@ -12,6 +12,7 @@
   .app { display: grid; grid-template-columns: var(--side, 340px) 1fr; grid-template-rows: auto 1fr; height: 100%; }
   #resizer { position: absolute; top: 0; bottom: 0; left: 0; width: 8px; z-index: 1000; cursor: col-resize; background: transparent; touch-action: none; }
   #resizer:hover, #resizer.drag { background: rgba(47,74,63,.35); }
+  #resizer::after { content: "⋮"; position: absolute; top: 50%; left: -7px; transform: translateY(-50%); width: 14px; height: 44px; line-height: 44px; text-align: center; font-size: 1.3rem; font-weight: 700; color: #2f4a3f; background: #fff; border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
   header { grid-column: 1 / -1; padding: 10px 18px; background: #2f4a3f; color: #fff; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
   header h1 { margin: 0; font-size: 1.2rem; }
   header .help { margin-left: auto; font-size: .85rem; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 5px 12px; }

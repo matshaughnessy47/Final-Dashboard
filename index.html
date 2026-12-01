@@ -424,7 +424,11 @@ function popupHtml(ly, p, f_) {
   }
   let links = '';
   if (link) links += `<a href="${esc(link)}" target="_blank" rel="noopener">Website</a> `;
-  if (pdf) links += `${link ? '· ' : ''}<a href="${esc(pdf)}" target="_blank" rel="noopener">Map (PDF)</a>`;
+  if (pdf) links += `${link ? '· ' : ''}<a href="${esc(pdf)}" target="_blank" rel="noopener">Map (PDF)</a> `;
+  try {
+    const c = f_ && f_.geometry ? (f_.geometry.type === 'Point' ? f_.geometry.coordinates : turf.pointOnFeature(f_).geometry.coordinates) : null;
+    if (c) links += `${links ? '· ' : ''}<a href="https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}" target="_blank" rel="noopener">🚗 Directions</a>`;
+  } catch (e) { /* no directions for odd geometry */ }
   return `<div class="popup"><h3>${esc(titleOf(p, ly))}</h3><div>${tags.filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>${body}<p>${links}</p></div>`;
 }
 

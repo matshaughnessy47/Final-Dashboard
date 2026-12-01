@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montana Public Lands Recreation Finder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg: #f6f5f1; --panel: #ffffff; --ink: #26302b; --muted: #6b746f; --line: #dcdad2; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  .app { display: grid; grid-template-columns: 340px 1fr; grid-template-rows: auto 1fr; height: 100%; }
+  header { grid-column: 1 / -1; padding: 10px 18px; background: #2f4a3f; color: #fff; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.2rem; }
+  header span { font-size: .85rem; opacity: .8; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 12px 20px; }
+  #mapwrap { position: relative; min-height: 0; }
+  #map { height: 100%; width: 100%; }
+  #stats { position: absolute; z-index: 800; left: 50%; transform: translateX(-50%); bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90%; pointer-events: none; }
+  #stats .chip { pointer-events: auto; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-top: 4px solid; border-radius: 6px; padding: 4px 10px; font-size: .78rem; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  #stats .chip b { display: block; font-size: 1.05rem; }
+  input[type=search], select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: .9rem; background: #fff; }
+  details { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; background: #fcfcfa; }
+  summary { cursor: pointer; padding: 8px 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸"; color: var(--muted); }
+  details[open] > summary::before { content: "▾"; }
+  summary small { margin-left: auto; font-weight: 400; color: var(--muted); }
+  .body { padding: 2px 12px 10px; }
+  label.row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: .9rem; cursor: pointer; }
+  .sw { width: 14px; height: 14px; display: inline-block; flex: none; border: 1px solid rgba(0,0,0,.35); }
+  .sw.circle { border-radius: 50%; } .sw.square { border-radius: 2px; } .sw.poly { opacity: .65; border-radius: 2px; } .sw.diamond { transform: rotate(45deg) scale(.85); border-radius: 2px; }
+  .sub { font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 8px 0 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+  #list li { padding: 5px 9px; border-bottom: 1px solid var(--line); font-size: .85rem; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  #list li:hover { background: #f0efe8; }
+  #list li small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  button { font: inherit; font-size: .88rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #f3f2ec; cursor: pointer; }
+  button:hover { background: #e8e6dc; }
+  .status { font-size: .78rem; color: var(--muted); margin-top: 8px; }
+  .popup h3 { margin: 0 0 4px; font-size: 1rem; }
+  .popup .tag { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; background: #ecebe5; margin: 0 4px 4px 0; }
+  .popup img { width: 100%; max-height: 130px; object-fit: cover; border-radius: 4px; margin: 4px 0; }
+  .popup p { margin: 4px 0; font-size: .85rem; }
+  .popup table { font-size: .8rem; border-collapse: collapse; }
+  .popup td { padding: 1px 8px 1px 0; vertical-align: top; }
+  .mk { border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.6); }
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 50vh 1fr; }
+    aside { border-right: 0; } #mapwrap { order: -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Montana Public Lands Recreation Finder</h1>
+    <span>State data: Montana FWP · Federal data: Esri USA Federal Lands</span>
+  </header>
+
+  <aside>
+    <input type="search" id="search" placeholder="Search by site name…">
+
+    <details open id="sec-state">
+      <summary>State land <small id="n-state"></small></summary>
+      <div class="body">
+        <div id="ctl-state"></div>
+        <div class="sub">Land type</div>
+        <select id="fPubtype"></select>
+        <label class="row"><input type="checkbox" id="fHunting"> Hunting allowed</label>
+        <label class="row"><input type="checkbox" id="fCampingState"> Camping allowed</label>
+      </div>
+    </details>
+
+    <details open id="sec-federal">
+      <summary>Federal land <small id="n-federal"></small></summary>
+      <div class="body" id="ctl-federal"></div>
+    </details>
+
+    <details open id="sec-camp">
+      <summary>Campgrounds <small id="n-camp"></small></summary>
+      <div class="body">
+        <div id="ctl-camp"></div>
+        <div class="sub">Campground type</div>
+        <select id="fCampType"></select>
+      </div>
+    </details>
+
+    <details open id="sec-fish">
+      <summary>Fishing access <small id="n-fish"></small></summary>
+      <div class="body">
+        <div id="ctl-fish"></div>
+        <label class="row"><input type="checkbox" id="fBoat"> Boat facilities</label>
+        <label class="row"><input type="checkbox" id="fCampingFish"> Camping allowed</label>
+      </div>
+    </details>
+
+    <details open id="sec-rec">
+      <summary>Recreation opportunities <small id="n-rec"></small></summary>
+      <div class="body">
+        <div id="ctl-rec"></div>
+        <div class="sub">State park activities</div>
+        <div class="grid2" id="activityFilters"></div>
+        <div class="sub">Facility type</div>
+        <select id="fRecType"></select>
+        <div class="sub">Forest Service activity</div>
+        <select id="fFedRec"></select>
+      </div>
+    </details>
+
+    <details>
+      <summary>Results <small id="resultCount"></small></summary>
+      <div class="body"><ul id="list"></ul></div>
+    </details>
+
+    <div style="margin-top:10px"><button id="reset">Reset filters</button> <button id="fit">Zoom to results</button></div>
+    <div class="status" id="status">Loading data…</div>
+    <div class="status">Basemap © Esri. Colors: ColorBrewer Dark2 (colorblind-safe).</div>
+  </aside>
+
+  <div id="mapwrap"><div id="map"></div><div id="stats"></div></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const FWP = 'https://services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/';
+const FED = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Federal_Lands/FeatureServer/0';
+const FSREC = 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer/0';
+const MT_BBOX = '-116.1,44.3,-104.0,49.1';
+const PUBTYPES = {
+  AFLF: 'Angler/Fishing Land', FAS: 'Fishing Access Site', FCE: 'Conservation Easement', HTC: 'Habitat Tract',
+  SP: 'State Park', WCL: 'Wildlife Conservation Land', WHPA: 'Wildlife Habitat Protection Area', WMA: 'Wildlife Management Area'
+};
+const ACTIVITIES = {
+  TENTCAMPING: 'Tent camping', RV: 'RV camping', CABINSTIPISYURTS: 'Cabins / tipis / yurts', TRAILS: 'Trails',
+  WATERREC: 'Water recreation', VISITORCTR: 'Visitor center', SHOWERS: 'Showers', HISTORICALSITES: 'Historical sites',
+  EDUCATION: 'Education', GROUPUSE: 'Group use'
+};
+const isCampFac = t => /camp|cabin|yurt|teepee/i.test(t || '');
+
+// Every source dataset is fetched by the same forEach loop below. "lazy" sources load when first switched on.
+const DATASETS = [
+  { key: 'lands',      name: 'FWP Owned & Managed Lands', url: FWP + 'FWPLND_FWPLANDS_SITES/FeatureServer/0', simplify: 0.0005 },
+  { key: 'parks',      name: 'State Parks',               url: FWP + 'FWPLND_STATEPARKS_POINTS/FeatureServer/0' },
+  { key: 'activities', name: 'State Park Activities',     url: FWP + 'FWPLND_FWPLANDS_PARKS_ACTIVITIES/FeatureServer/0' },
+  { key: 'facilities', name: 'State Park Facilities',     url: FWP + 'FWPLND_STATEPARKS_FACILITIES_PTS/FeatureServer/0' },
+  { key: 'fas',        name: 'Fishing Access',            url: FWP + 'FWPLND_FAS_POINTS/FeatureServer/0' },
+  { key: 'usfs',       name: 'U.S. Forest Service',       url: FED, where: "Agency='Forest Service'",        bbox: MT_BBOX, simplify: 0.005 },
+  { key: 'nps',        name: 'National Park Service',     url: FED, where: "Agency='National Park Service'", bbox: MT_BBOX, simplify: 0.005 },
+  { key: 'fws',        name: 'U.S. Fish & Wildlife',      url: FED, where: "Agency='Fish and Wildlife Service'", bbox: MT_BBOX, simplify: 0.005 },
+  { key: 'fsrec',      name: 'USFS Recreation Opportunities', url: FSREC, bbox: MT_BBOX,
+    outFields: 'recareaid,recareaname,recareaurl,forestname,markeractivity,markeractivitygroup,recareadescription,feedescription,open_season_start,open_season_end,reservation_info,openstatus' },
+  { key: 'blm',        name: 'Bureau of Land Management', url: FED, where: "Agency='Bureau of Land Management'", bbox: MT_BBOX, simplify: 0.01, lazy: true }
+];
+
+// Map layers shown in the sidebar. "source" is a dataset key; "member" picks features from it.
+const LAYERS = [
+  { key: 'state', section: 'state',   name: 'FWP lands',                 source: 'lands',      shape: 'poly',   color: '#d95f02', nameField: 'PUBNAME', on: true },
+  { key: 'usfs',  section: 'federal', name: 'Forest Service',            source: 'usfs',       shape: 'poly',   color: '#66a61e', nameField: 'unit_name', on: true },
+  { key: 'nps',   section: 'federal', name: 'National Park Service',     source: 'nps',        shape: 'poly',   color: '#e7298a', nameField: 'unit_name', on: true },
+  { key: 'fws',   section: 'federal', name: 'Fish & Wildlife Service',   source: 'fws',        shape: 'poly',   color: '#666666', nameField: 'unit_name', on: true },
+  { key: 'blm',   section: 'federal', name: 'Bureau of Land Management', source: 'blm',        shape: 'poly',   color: '#a6761d', nameField: 'unit_name', on: false },
+  { key: 'camp',  section: 'camp',    name: 'Campgrounds & cabins',      source: 'facilities', shape: 'circle', color: '#e6ab02', nameField: 'FAC_NAME', member: p => isCampFac(p.FAC_TYPE), on: true },
+  { key: 'fish',  section: 'fish',    name: 'Fishing access sites',      source: 'fas',        shape: 'square', color: '#7570b3', nameField: 'NAME', on: true },
+  { key: 'fedcamp', section: 'camp', name: 'Forest Service campgrounds & cabins', source: 'fsrec', shape: 'diamond', color: '#e6ab02', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Camping & Cabins', on: true },
+  { key: 'fedfish', section: 'fish', name: 'Forest Service fishing', source: 'fsrec', shape: 'diamond', color: '#7570b3', nameField: 'recareaname', dedupe: true, member: p => p.markeractivitygroup === 'Fishing', on: true },
+  { key: 'fedrec',  section: 'rec',  name: 'Forest Service recreation', source: 'fsrec', shape: 'diamond', color: '#1b9e77', nameField: 'recareaname', dedupe: true, small: true, member: p => p.markeractivitygroup && !/Camping|Fishing|Shield|Intermediate/.test(p.markeractivitygroup), on: false },
+  { key: 'parks', section: 'rec',     name: 'State parks',               source: 'parks',      shape: 'circle', color: '#1b9e77', nameField: 'NAME', on: true },
+  { key: 'rec',   section: 'rec',     name: 'Park facilities (trails, ramps, etc.)', source: 'facilities', shape: 'circle', color: '#377eb8', nameField: 'FAC_NAME', member: p => !isCampFac(p.FAC_TYPE), small: true, on: false }
+];
+
+const state = {
+  data: {}, groups: {}, loading: {}, actBySite: new Map(), facBySite: new Map(),
+  f: { text: '', pubtype: '', hunting: false, campState: false, boat: false, campFish: false, campType: '', recType: '', fedRec: '', acts: new Set() }
+};
+const $ = id => document.getElementById(id);
+
+const map = L.map('map', { preferCanvas: true });
+map.fitBounds([[44.3, -116.1], [49.1, -104.0]]);
+window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.3, -116.1], [49.1, -104.0]]); });
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri', maxZoom: 16 }).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' }).addTo(map);
+map.createPane('federal'); map.getPane('federal').style.zIndex = 380; // federal polygons sit under state polygons
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yes = v => /^yes/i.test(v || '');
+const hasBoat = p => !!p.BOAT_FAC && !/^no\b/i.test(p.BOAT_FAC);
+const huntOk = p => !!p.HUNTING && !/^no\b/i.test(p.HUNTING);
+const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '');
+
+async function fetchAll(ds) {
+  const features = [], page = 1000;
+  for (let offset = 0; ; offset += page) {
+    const q = new URLSearchParams({ outFields: ds.outFields || '*', where: ds.where || '1=1', f: 'geojson', outSR: '4326', resultOffset: offset, resultRecordCount: page });
+    if (ds.bbox) { q.set('geometry', ds.bbox); q.set('geometryType', 'esriGeometryEnvelope'); q.set('inSR', '4326'); q.set('spatialRel', 'esriSpatialRelIntersects'); }
+    if (ds.simplify) q.set('maxAllowableOffset', ds.simplify);
+    const res = await fetch(`${ds.url}/query?${q}`);
+    if (!res.ok) throw new Error(`${ds.name}: HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.error) throw new Error(`${ds.name}: ${json.error.message}`);
+    const got = json.features || [];
+    features.push(...got);
+    if (got.length < page) break;
+  }
+  return features;
+}
+
+function load(ds) {
+  if (!state.loading[ds.key]) {
+    state.loading[ds.key] = fetchAll(ds).then(f => { state.data[ds.key] = f; return f; });
+  }
+  return state.loading[ds.key];
+}
+
+function indexBySite(features) {
+  const m = new Map();
+  features.forEach(f => { const id = f.properties.SITEID; if (!m.has(id)) m.set(id, []); m.get(id).push(f.properties); });
+  return m;
+}
+
+function markerIcon(L_) {
+  const size = L_.small ? 9 : 15;
+  const radius = L_.shape === 'circle' ? '50%' : '2px';
+  const rot = L_.shape === 'diamond' ? 'transform:rotate(45deg);' : '';
+  return L.divIcon({ className: '', iconSize: [size, size],
+    html: `<div class="mk" style="width:${size}px;height:${size}px;background:${L_.color};border-radius:${radius};${rot}"></div>` });
+}
+
+// Forest Service data has one row per area per activity; merge into one point per area.
+function dedupeAreas(features) {
+  const by = new Map();
+  features.forEach(f => {
+    const p = f.properties, e = by.get(p.recareaid);
+    if (e) { if (!e.properties.activities.includes(p.markeractivity)) e.properties.activities.push(p.markeractivity); }
+    else by.set(p.recareaid, { ...f, properties: { ...p, activities: [p.markeractivity] } });
+  });
+  return [...by.values()];
+}
+const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+function rows(list) {
+  const r = list.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('');
+  return r ? `<table>${r}</table>` : '';
+}
+
+function popupHtml(ly, p) {
+  const tags = [];
+  let body = '';
+  let link = safeUrl(p.WEB_PAGE || p.link);
+  const pdf = safeUrl(p.PDFMAP);
+  if (ly.key === 'parks') {
+    const act = (state.actBySite.get(p.SITEID) || [])[0] || {};
+    Object.entries(ACTIVITIES).forEach(([k, label]) => { if (yes(act[k])) tags.push(label); });
+    if (safeUrl(act.THUMBNAIL)) body += `<img src="${esc(act.THUMBNAIL)}" alt="">`;
+    if (act.DESCRIP) body += `<p>${esc(act.DESCRIP)}</p>`;
+    const counts = {};
+    (state.facBySite.get(p.SITEID) || []).forEach(f => counts[f.FAC_TYPE] = (counts[f.FAC_TYPE] || 0) + 1);
+    const ft = Object.entries(counts);
+    if (ft.length) body += `<p><b>Facilities:</b> ${ft.map(([t, n]) => `${esc(t)}${n > 1 ? ' ×' + n : ''}`).join(', ')}</p>`;
+    body += rows([['Acres', p.ACRES], ['Camping', p.CAMPING], ['Boat facilities', p.BOAT_FAC], ['Hunting', p.HUNTING]]);
+  } else if (ly.key === 'fish') {
+    body += rows([['Acres', p.ACRES], ['Camping', p.CAMPING], ['Boat facilities', p.BOAT_FAC], ['Hunting', p.HUNTING], ['Hunting access', p.HUNT_ACCESS]]);
+  } else if (ly.key === 'state') {
+    tags.push(PUBTYPES[p.PUBTYPE] || p.PUBTYPE);
+    body += rows([['Acres', p.SUM_GIS_ACRES != null ? Number(p.SUM_GIS_ACRES).toFixed(1) : ''], ['FWP region', p.FWPREG], ['Camping', p.CAMPING], ['Boat facilities', p.BOAT_FAC], ['Hunting', p.HUNTING], ['Hunting access', p.HUNT_ACCESS]]);
+  } else if (ly.key === 'camp' || ly.key === 'rec') {
+    tags.push(p.FAC_TYPE);
+    body += rows([['Park', p.SITE_NAME], ['FWP region', p.FWP_REGION], ['Notes', p.COMMENTS]]);
+  } else if (ly.source === 'fsrec') {
+    tags.push(...p.activities);
+    const d = stripHtml(p.recareadescription);
+    if (d) body += `<p>${esc(d.length > 320 ? d.slice(0, 320) + '…' : d)}</p>`;
+    body += rows([['Forest', p.forestname], ['Fee', stripHtml(p.feedescription)], ['Season', p.open_season_start && p.open_season_end ? `${p.open_season_start} – ${p.open_season_end}` : ''], ['Status', p.openstatus], ['Reservations', stripHtml(p.reservation_info)]]);
+    link = safeUrl(p.recareaurl);
+  } else {
+    tags.push(p.Agency);
+  }
+  let links = '';
+  if (link) links += `<a href="${esc(link)}" target="_blank" rel="noopener">Website</a> `;
+  if (pdf) links += `${link ? '· ' : ''}<a href="${esc(pdf)}" target="_blank" rel="noopener">Map (PDF)</a>`;
+  return `<div class="popup"><h3>${esc(p[ly.nameField])}</h3><div>${tags.filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>${body}<p>${links}</p></div>`;
+}
+
+function passes(ly, p) {
+  const f = state.f;
+  const name = String(p[ly.nameField] || '') + ' ' + String(p.SITE_NAME || '');
+  if (f.text && !name.toLowerCase().includes(f.text)) return false;
+  switch (ly.key) {
+    case 'state':
+      if (f.pubtype && p.PUBTYPE !== f.pubtype) return false;
+      if (f.hunting && !huntOk(p)) return false;
+      if (f.campState && !yes(p.CAMPING)) return false;
+      return true;
+    case 'fish':
+      if (f.boat && !hasBoat(p)) return false;
+      if (f.campFish && !yes(p.CAMPING)) return false;
+      return true;
+    case 'camp':
+      return !f.campType || p.FAC_TYPE === f.campType;
+    case 'rec':
+      return !f.recType || p.FAC_TYPE === f.recType;
+    case 'fedrec':
+      return !f.fedRec || p.activities.includes(f.fedRec);
+    case 'parks': {
+      if (!f.acts.size) return true;
+      const act = (state.actBySite.get(p.SITEID) || [])[0] || {};
+      return [...f.acts].every(a => yes(act[a]));
+    }
+    default: return true;
+  }
+}
+
+function layerStyle(ly) {
+  return { color: ly.color, weight: 1.2, fillColor: ly.color, fillOpacity: ly.section === 'federal' ? .28 : .42 };
+}
+
+function renderLayer(ly) {
+  const group = state.groups[ly.key];
+  group.clearLayers();
+  const src = state.data[ly.source] || [];
+  let kept = src.filter(f => !ly.member || ly.member(f.properties));
+  if (ly.dedupe) kept = dedupeAreas(kept);
+  kept = kept.filter(f => passes(ly, f.properties));
+  L.geoJSON({ type: 'FeatureCollection', features: kept }, {
+    pointToLayer: (f, latlng) => L.marker(latlng, { icon: markerIcon(ly), title: f.properties[ly.nameField] }),
+    style: () => ({ ...layerStyle(ly), pane: ly.section === 'federal' ? 'federal' : 'overlayPane' }),
+    onEachFeature: (f, layer) => {
+      layer.bindPopup(() => popupHtml(ly, f.properties), { maxWidth: 300 });
+      layer._p = f.properties; layer._ly = ly;
+      group.addLayer(layer);
+    }
+  });
+  ly._count = kept.length;
+  ly._acres = kept.reduce((a, f) => a + (Number(f.properties.SUM_GIS_ACRES ?? f.properties.ACRES ?? 0) || 0), 0);
+}
+
+function render() {
+  LAYERS.forEach(renderLayer);
+  renderBadges(); renderStats(); renderList();
+}
+
+function renderBadges() {
+  ['state', 'federal', 'camp', 'fish', 'rec'].forEach(sec => {
+    const n = LAYERS.filter(l => l.section === sec).reduce((a, l) => a + (l._count || 0), 0);
+    $('n-' + sec).textContent = n ? n.toLocaleString() : '';
+  });
+}
+function renderStats() {
+  $('stats').innerHTML = LAYERS.filter(l => map.hasLayer(state.groups[l.key])).map(l =>
+    `<div class="chip" style="border-top-color:${l.color}"><b>${(l._count || 0).toLocaleString()}</b>${esc(l.name)}</div>`).join('');
+}
+function renderList() {
+  const items = [];
+  LAYERS.filter(l => map.hasLayer(state.groups[l.key]) && l.section !== 'federal').forEach(l =>
+    state.groups[l.key].eachLayer(x => items.push(x)));
+  items.sort((a, b) => String(a._p[a._ly.nameField]).localeCompare(String(b._p[b._ly.nameField])));
+  $('resultCount').textContent = `(${items.length.toLocaleString()})`;
+  const ul = $('list'); ul.innerHTML = '';
+  items.slice(0, 300).forEach(x => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="sw ${x._ly.shape}" style="background:${x._ly.color}"></span>${esc(x._p[x._ly.nameField])}<small>${esc(x._ly.name)}</small>`;
+    li.addEventListener('click', () => {
+      if (x.getBounds) map.fitBounds(x.getBounds(), { maxZoom: 14 }); else map.setView(x.getLatLng(), 13);
+      x.openPopup();
+    });
+    ul.appendChild(li);
+  });
+}
+function fitResults() {
+  const layers = LAYERS.filter(l => map.hasLayer(state.groups[l.key])).flatMap(l => state.groups[l.key].getLayers());
+  const b = L.featureGroup(layers).getBounds();
+  if (b.isValid()) map.fitBounds(b.pad(.1));
+}
+
+async function setLayerOn(ly, on) {
+  if (!on) { map.removeLayer(state.groups[ly.key]); renderStats(); renderList(); return; }
+  const ds = DATASETS.find(d => d.key === ly.source);
+  if (!state.data[ds.key]) {
+    $('status').textContent = `Loading ${ds.name}…`;
+    try { await load(ds); } catch (e) { $('status').textContent = e.message; return; }
+    $('status').textContent = '';
+    renderLayer(ly); renderBadges();
+  }
+  state.groups[ly.key].addTo(map);
+  renderStats(); renderList();
+}
+
+function buildUI() {
+  LAYERS.forEach(ly => {
+    state.groups[ly.key] = L.featureGroup();
+    const lab = document.createElement('label'); lab.className = 'row';
+    lab.innerHTML = `<input type="checkbox" ${ly.on ? 'checked' : ''}><span class="sw ${ly.shape}" style="background:${ly.color}"></span>${esc(ly.name)}`;
+    lab.firstChild.addEventListener('change', e => setLayerOn(ly, e.target.checked));
+    $('ctl-' + ly.section).appendChild(lab);
+  });
+
+  const af = $('activityFilters');
+  Object.entries(ACTIVITIES).forEach(([k, label]) => {
+    const lab = document.createElement('label'); lab.className = 'row';
+    lab.innerHTML = `<input type="checkbox"> ${esc(label)}`;
+    lab.firstChild.addEventListener('change', e => { e.target.checked ? state.f.acts.add(k) : state.f.acts.delete(k); render(); });
+    af.appendChild(lab);
+  });
+
+  $('fPubtype').innerHTML = '<option value="">All land types</option>' + Object.entries(PUBTYPES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  const bind = (id, key, isCheck) => $(id).addEventListener(isCheck ? 'change' : 'input', e => { state.f[key] = isCheck ? e.target.checked : e.target.value; render(); });
+  bind('fPubtype', 'pubtype'); bind('fHunting', 'hunting', true); bind('fCampingState', 'campState', true);
+  bind('fBoat', 'boat', true); bind('fCampingFish', 'campFish', true);
+  bind('fCampType', 'campType'); bind('fRecType', 'recType'); bind('fFedRec', 'fedRec');
+  $('search').addEventListener('input', e => { state.f.text = e.target.value.trim().toLowerCase(); render(); });
+
+  $('reset').addEventListener('click', () => {
+    state.f = { text: '', pubtype: '', hunting: false, campState: false, boat: false, campFish: false, campType: '', recType: '', fedRec: '', acts: new Set() };
+    document.querySelectorAll('aside .body input[type=checkbox]').forEach(c => { if (!c.closest('[id^=ctl-]')) c.checked = false; });
+    document.querySelectorAll('aside select').forEach(s => s.value = '');
+    $('search').value = '';
+    render();
+  });
+  $('fit').addEventListener('click', fitResults);
+}
+
+function fillFacilityTypes() {
+  const types = [...new Set((state.data.facilities || []).map(f => f.properties.FAC_TYPE).filter(Boolean))].sort();
+  const opt = list => '<option value="">All types</option>' + list.map(t => `<option>${esc(t)}</option>`).join('');
+  $('fCampType').innerHTML = opt(types.filter(isCampFac));
+  $('fRecType').innerHTML = opt(types.filter(t => !isCampFac(t)));
+  const acts = [...new Set((state.data.fsrec || []).map(f => f.properties.markeractivity).filter(a => a && !/Camping|Cabin|Fishing|Shield|Intermediate/.test(a)))].sort();
+  $('fFedRec').innerHTML = opt(acts);
+}
+
+buildUI();
+const eager = DATASETS.filter(d => !d.lazy);
+Promise.allSettled(eager.map(load)).then(results => {
+  const failed = results.filter(r => r.status === 'rejected');
+  state.actBySite = indexBySite(state.data.activities || []);
+  state.facBySite = indexBySite(state.data.facilities || []);
+  fillFacilityTypes();
+  LAYERS.forEach(ly => { renderLayer(ly); if (ly.on) state.groups[ly.key].addTo(map); });
+  renderBadges(); renderStats(); renderList();
+  const total = eager.reduce((n, d) => n + (state.data[d.key] || []).length, 0);
+  $('status').textContent = failed.length
+    ? `Some datasets failed to load: ${failed.map(f => f.reason.message).join('; ')}`
+    : `Loaded ${total.toLocaleString()} features. BLM loads when switched on.`;
+});
+</script>
+</body>
+</html>

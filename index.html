@@ -9,7 +9,9 @@
   :root { --bg: #f6f5f1; --panel: #ffffff; --ink: #26302b; --muted: #6b746f; --line: #dcdad2; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-  .app { display: grid; grid-template-columns: 340px 1fr; grid-template-rows: auto 1fr; height: 100%; }
+  .app { display: grid; grid-template-columns: var(--side, 340px) 1fr; grid-template-rows: auto 1fr; height: 100%; }
+  #resizer { position: absolute; top: 0; bottom: 0; left: 0; width: 8px; z-index: 1000; cursor: col-resize; background: transparent; touch-action: none; }
+  #resizer:hover, #resizer.drag { background: rgba(47,74,63,.35); }
   header { grid-column: 1 / -1; padding: 10px 18px; background: #2f4a3f; color: #fff; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
   header h1 { margin: 0; font-size: 1.2rem; }
   header .help { margin-left: auto; font-size: .85rem; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 5px 12px; }
@@ -65,6 +67,7 @@
   span.badge { width: 18px; height: 18px; border: 1px solid rgba(0,0,0,.35); }
   @media (max-width: 800px) {
     .app { grid-template-columns: 1fr; grid-template-rows: auto 50vh 1fr; }
+    #resizer { display: none; }
     aside { border-right: 0; } #mapwrap { order: -1; grid-row: 2; }
   }
 </style>
@@ -119,7 +122,7 @@
     <div class="status" id="status">Loading data…</div>
   </aside>
 
-  <div id="mapwrap"><div id="map"></div><div id="stats" hidden></div></div>
+  <div id="mapwrap"><div id="map"></div><div id="resizer" title="Drag to resize sidebar"></div><div id="stats" hidden></div></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -207,6 +210,16 @@ const $ = id => document.getElementById(id);
 const map = L.map('map', { preferCanvas: true });
 map.fitBounds([[44.3, -116.1], [49.1, -104.0]]);
 window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.3, -116.1], [49.1, -104.0]]); });
+(() => {
+  const rz = document.getElementById('resizer'), app = document.querySelector('.app');
+  const set = w => { app.style.setProperty('--side', Math.min(Math.max(w, 260), window.innerWidth * 0.7) + 'px'); map.invalidateSize(); };
+  rz.addEventListener('pointerdown', e => {
+    rz.setPointerCapture(e.pointerId); rz.classList.add('drag');
+    const move = ev => set(ev.clientX);
+    const up = () => { rz.classList.remove('drag'); rz.removeEventListener('pointermove', move); rz.removeEventListener('pointerup', up); };
+    rz.addEventListener('pointermove', move); rz.addEventListener('pointerup', up);
+  });
+})();
 const NaipTiles = L.TileLayer.extend({
   getTileUrl(coords) {
     const b = this._tileCoordsToBounds(coords);
@@ -304,7 +317,7 @@ const swatch = ly => ly.icon
   : `<span class="sw ${ly.shape}" style="background:${ly.color}"></span>`;
 
 // Facility records are often named only by a number; lead with the park name instead.
-const nice = n => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n);
+const nice = n => (n && n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n);
 
 // The park, forest or area a feature belongs to; used to group the Results list.
 function parkOf(p, ly) {
@@ -484,6 +497,14 @@ function renderStats() {
   $('stats').innerHTML = LAYERS.filter(l => map.hasLayer(state.groups[l.key])).map(l =>
     `<div class="chip" style="border-top-color:${l.color}"><b>${(l._count || 0).toLocaleString()}</b>${esc(l.name)}</div>`).join('');
 }
+function subtypeOf(p, ly) {
+  if (ly.key === 'camp' || ly.key === 'rec') return nice(p.FAC_TYPE) || ly.name;
+  if (ly.source === 'npspoi') return nice(p.POITYPE) || ly.name;
+  if (ly.source === 'blmrec') return nice(p.FET_SUBTYPE) || ly.name;
+  if (ly.source === 'fsrec') return (p.activities || []).slice(0, 2).join(', ') || ly.name;
+  if (ly.key === 'state') return PUBTYPES[p.PUBTYPE] || ly.name;
+  return ly.name;
+}
 function renderList() {
   const items = [];
   LAYERS.filter(l => map.hasLayer(state.groups[l.key]) && l.section !== 'federal').forEach(l =>
@@ -510,7 +531,7 @@ function renderList() {
     const ul = document.createElement('ul');
     group.forEach(x => {
       const li = document.createElement('li');
-      li.innerHTML = `${swatch(x._ly)}${esc(titleOf(x._p, x._ly))}<small>${esc(x._ly.name)}</small>`;
+      li.innerHTML = `${swatch(x._ly)}${esc(titleOf(x._p, x._ly))}<small>${esc(subtypeOf(x._p, x._ly))}</small>`;
       li.addEventListener('click', () => goto(x));
       ul.appendChild(li);
     });

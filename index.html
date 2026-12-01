@@ -478,6 +478,7 @@ async function applySelection() {
 }
 
 function renderStats() {
+  updateLegend();
   $('stats').innerHTML = LAYERS.filter(l => map.hasLayer(state.groups[l.key])).map(l =>
     `<div class="chip" style="border-top-color:${l.color}"><b>${(l._count || 0).toLocaleString()}</b>${esc(l.name)}</div>`).join('');
 }
@@ -586,26 +587,28 @@ function fillFedActs() {
 }
 
 // Collapsible legend, placed under the basemap selector.
+const LEGEND_ROWS = {
+  camp: 'State campground / cabin', fedcamp: 'Forest Service campground / cabin', npscamp: 'NPS campground / cabin', blmcamp: 'BLM campground / cabin',
+  fish: 'State fishing access', fedfish: 'Forest Service fishing', npsfish: 'NPS boat access / fish cleaning', blmfish: 'BLM boat access',
+  parks: 'State park', rec: 'State park facility', fedrec: 'Forest Service recreation', npsrec: 'NPS recreation', blmrecl: 'BLM recreation'
+};
 const legend = L.control({ position: 'topright' });
 legend.onAdd = () => {
   const div = L.DomUtil.create('div', 'legend');
-  const sym = k => swatch(LAYERS.find(l => l.key === k));
-  const row = (s, t) => `<div class="lg">${s}<span>${t}</span></div>`;
-  div.innerHTML = `<details><summary>Legend</summary>
-    ${row(sym('camp'), 'State campground / cabin')}
-    ${row(sym('fedcamp'), 'Federal campground / cabin (USFS, NPS, BLM)')}
-    ${row(sym('fish'), 'State fishing access')}
-    ${row(sym('fedfish'), 'Federal fishing / boat access')}
-    ${row(sym('parks'), 'State park')}
-    ${row(sym('rec'), 'State park facility')}
-    ${row(sym('fedrec'), 'Federal recreation site')}
-    <div class="lgh">Land boundaries</div>
-    ${Object.values(AGENCIES).map(([n, c]) => row(`<span class="dot" style="background:${c}"></span>`, n)).join('')}
-  </details>`;
+  div.innerHTML = '<details><summary>Legend</summary><div id="legendBody"></div></details>';
   L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div);
   return div;
 };
 legend.addTo(map);
+
+// Only layers currently on the map appear in the legend.
+function updateLegend() {
+  const on = k => map.hasLayer(state.groups[k]);
+  const row = (s, t) => `<div class="lg">${s}<span>${esc(t)}</span></div>`;
+  const pts = Object.entries(LEGEND_ROWS).filter(([k]) => on(k)).map(([k, t]) => row(swatch(LAYERS.find(l => l.key === k)), t));
+  const land = LAYERS.filter(l => l.type === 'land' && on(l.key)).map(l => row(`<span class="dot" style="background:${l.color}"></span>`, AGENCIES[l.agency][0]));
+  $('legendBody').innerHTML = (pts.join('') + (land.length ? `<div class="lgh">Land boundaries</div>${land.join('')}` : '')) || '<div class="lg">Nothing selected</div>';
+}
 
 buildUI();
 const eager = DATASETS.filter(d => !d.lazy);

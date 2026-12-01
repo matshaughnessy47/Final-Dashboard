@@ -32,11 +32,12 @@
 
   <h2>Using the dashboard</h2>
   <ol>
-    <li><b>Turn layers on and off.</b> Each section in the left sidebar (State land, Federal land, Campgrounds, Fishing access, Recreation opportunities) can be expanded. Use its checkboxes to show or hide layers. Bureau of Land Management land is off by default because it is a large dataset; it loads the first time you switch it on.</li>
-    <li><b>Filter what you see.</b> Inside each section, use the drop-downs and checkboxes, for example land type, hunting allowed, camping allowed, campground type, boat facilities or Forest Service activity.</li>
+    <li><b>Pick who and what.</b> In the left sidebar, step 1 chooses the land manager (Montana state, Forest Service, National Park Service, BLM, Fish &amp; Wildlife Service) and step 2 chooses what to show (campgrounds, fishing and boat access, parks, trails and recreation, land boundaries). Something appears on the map when both its agency and its type are ticked. Only Montana state is ticked when the page opens; the other agencies load the first time you tick them.</li>
+    <li><b>Narrow it down (optional).</b> Step 3 holds the extra filters: state land type, hunting allowed, camping allowed, campground type, boat facilities, park activities, facility type and Forest Service activity.</li>
     <li><b>Search.</b> Type a site name in the search box at the top of the sidebar.</li>
-    <li><b>Click a feature.</b> Clicking a polygon or marker opens a pop-up with its name, details and, where available, a link to the managing agency's page.</li>
-    <li><b>Use the Results list.</b> The Results section lists everything that matches your filters. Click an item to zoom to it.</li>
+    <li><b>Click a feature.</b> Clicking a marker opens a pop-up with its name, the park or unit it is in and, where available, a link to the managing agency's page. Clicking a federal land area shows the agency and the recreation sites inside it.</li>
+    <li><b>Browse results by park.</b> "Results by park" groups everything that matches by the park, forest or unit it is in. Open a park to see every site inside it, and click a site to zoom to it.</li>
+    <li><b>Change the basemap and read the legend.</b> The layers button at the top right of the map switches between NAIP aerial imagery (the default), light gray and USGS topo. The Legend under it lists only the symbols currently shown.</li>
     <li><b>Zoom to results / Reset.</b> "Zoom to results" fits the map to what matches your filters. "Reset filters" clears them.</li>
     <li><b>Read the count chips.</b> The boxes along the bottom of the map show how many features each visible layer currently has.</li>
   </ol>
@@ -60,14 +61,14 @@
     <tr><td>National Park Service campgrounds, boat access and recreation</td><td>National Park Service, <i>NPS Public Points of Interest</i> feature service, clipped to Montana.</td></tr>
     <tr><td>BLM campgrounds, boat access and recreation</td><td>Bureau of Land Management, <i>National Recreation Site Points</i> feature service (Montana sites shown on the public web).</td></tr>
     <tr><td>Montana state border</td><td>Esri, <i>USA States Generalized Boundaries</i>.</td></tr>
-    <tr><td>Basemap</td><td>Esri World Light Gray Base and Reference tiles.</td></tr>
+    <tr><td>Basemap</td><td>Esri World Imagery reference labels over USGS NAIP aerial imagery (default), Esri light gray, and USGS topo.</td></tr>
     <tr><td>Mapping library</td><td><a href="https://leafletjs.com">Leaflet</a> for the map and <a href="https://turfjs.org">Turf.js</a> for clipping to the state border.</td></tr>
   </table>
 
   <h2>Good to know</h2>
   <ul>
     <li>Data is loaded live from the agencies above each time the page opens, so it is only as current as their services.</li>
-    <li>Forest Service, National Park Service and BLM campgrounds, boat access and recreation points are available in the Campgrounds, Fishing access and Recreation sections. They are off until you switch them on. Their rounded-square (campgrounds, boat access) or diamond (recreation) markers use the same colors as the state layers.</li>
+    <li>Forest Service, National Park Service and BLM campgrounds, boat access and recreation points appear when you tick that agency in step 1. Their rounded-square (campgrounds, boat access) or diamond (recreation) markers use the same colors as the state layers.</li>
     <li>Boundaries are simplified for speed and are for planning only. Confirm access, closures and regulations with the managing agency before you go.</li>
   </ul>
 </main>

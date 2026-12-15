@@ -208,9 +208,9 @@ const state = {
 };
 const $ = id => document.getElementById(id);
 
-const map = L.map('map', { preferCanvas: true });
-map.fitBounds([[44.3, -116.1], [49.1, -104.0]]);
-window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.3, -116.1], [49.1, -104.0]]); });
+const map = L.map('map', { preferCanvas: true, zoomSnap: 0 });
+map.fitBounds([[44.36, -116.05], [49.0, -104.04]], { padding: [0, 0] });
+window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.36, -116.05], [49.0, -104.04]], { padding: [0, 0] }); });
 (() => {
   const rz = document.getElementById('resizer'), app = document.querySelector('.app');
   const set = w => { app.style.setProperty('--side', Math.min(Math.max(w, 260), window.innerWidth * 0.7) + 'px'); map.invalidateSize(); };

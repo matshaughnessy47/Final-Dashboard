@@ -209,8 +209,14 @@ const state = {
 const $ = id => document.getElementById(id);
 
 const map = L.map('map', { preferCanvas: true, zoomSnap: 0 });
-map.fitBounds([[44.36, -116.05], [49.0, -104.04]], { padding: [0, 0] });
-window.addEventListener('load', () => { map.invalidateSize(); map.fitBounds([[44.36, -116.05], [49.0, -104.04]], { padding: [0, 0] }); });
+const MT_BOUNDS = [[44.36, -116.05], [49.0, -104.04]];
+let autoFit = true;
+const fitMT = () => { if (autoFit) { map.invalidateSize(); map.fitBounds(MT_BOUNDS, { padding: [0, 0], animate: false }); } };
+const mapEl = document.getElementById('map');
+['mousedown', 'wheel', 'touchstart', 'keydown'].forEach(ev => mapEl.addEventListener(ev, () => { autoFit = false; }, { passive: true }));
+fitMT();
+new ResizeObserver(fitMT).observe(mapEl);
+window.addEventListener('load', fitMT);
 (() => {
   const rz = document.getElementById('resizer'), app = document.querySelector('.app');
   const set = w => { app.style.setProperty('--side', Math.min(Math.max(w, 260), window.innerWidth * 0.7) + 'px'); map.invalidateSize(); };
